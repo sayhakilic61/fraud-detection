@@ -1,0 +1,66 @@
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: fraud-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # host'a port AÇMAZ — yalnızca iç ağ
+    mem_limit: 160m
+
+  scorer:
+    build:
+      context: .
+      dockerfile: scorer/Dockerfile
+    image: fraud-scorer
+    container_name: fraud-scorer
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      STREAM_IN: tx.raw
+      STREAM_OUT: tx.scored
+      SCORER_GROUP: scorers
+      VELOCITY_WINDOW: "60"
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 192m
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: fraud-api
+    container_name: fraud-api
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      STREAM_IN: tx.raw
+    depends_on:
+      redis:
+        condition: service_healthy
+    # host'a port AÇMAZ — dashboard nginx üzerinden proxy'ler
+    mem_limit: 224m
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: fraud-frontend
+    container_name: fraud-frontend
+    restart: unless-stopped
+    ports:
+      # TEK açılan host portu. Çakışma olursa .env'de FRONTEND_PORT'u değiştirin.
+      - "${FRONTEND_PORT:-8090}:80"
+    depends_on:
+      api:
+        condition: service_started
+    mem_limit: 64m
+
+networks:
+  default:
+    name: fraud-net

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <!-- © 2026 Sayha Kılıç. Tüm hakları saklıdır. Ayrıntı: LICENSE. -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAYHA PAY · Fraud Skorlama Konsolu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <div class="mark">FR</div>
+      <div class="brand-txt">
+        <span class="brand-name">SAYHA&nbsp;PAY</span>
+        <span class="brand-sub">Gerçek Zamanlı Fraud Skorlama Konsolu</span>
+      </div>
+    </div>
+    <div class="appbar-right">
+      <div class="conn"><span id="ws" class="wsdot off"></span><span id="wsLabel">Bağlanıyor…</span></div>
+      <select id="scenario" class="select" title="Senaryo"></select>
+      <button id="runBtn" class="btn-primary" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        İşlem Gönder
+      </button>
+      <button id="resetBtn" class="btn-ghost" type="button" title="Durumu sıfırla">Sıfırla</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Sayaçlar -->
+    <section class="kpis">
+      <article class="kpi">
+        <span class="eyebrow">Toplam İşlem</span>
+        <span id="kTotal" class="num">0</span>
+        <span class="foot">akış: tx.raw → skorlama → tx.scored</span>
+      </article>
+      <article class="kpi">
+        <span class="eyebrow">Onay / İnceleme / Red</span>
+        <div class="triple">
+          <span id="kOk" class="num ok">0</span><span class="sep">·</span>
+          <span id="kRev" class="num warn">0</span><span class="sep">·</span>
+          <span id="kBad" class="num bad">0</span>
+        </div>
+        <span class="foot">karar dağılımı</span>
+      </article>
+      <article class="kpi">
+        <span class="eyebrow">Ortalama Risk Skoru</span>
+        <span id="kAvg" class="num">—</span>
+        <span class="foot">0–100 arası</span>
+      </article>
+      <article class="kpi">
+        <span class="eyebrow">Fraud Oranı</span>
+        <span id="kRate" class="num">—</span>
+        <span class="foot">red + inceleme yüzdesi</span>
+      </article>
+    </section>
+
+    <!-- İmza: son işlem risk analizi -->
+    <section class="analysis">
+      <article class="panel gauge-panel">
+        <div class="panel-head"><h2>Son İşlem · Risk Skoru</h2><span id="gTag" class="tag">—</span></div>
+        <div class="gauge-body">
+          <svg id="gauge" viewBox="0 0 200 120" class="gauge">
+            <path class="g-track" d="M20 110 A 80 80 0 0 1 180 110" fill="none" />
+            <path id="gArc" class="g-arc" d="M20 110 A 80 80 0 0 1 180 110" fill="none" />
+            <text id="gScore" x="100" y="96" class="g-score">--</text>
+            <text x="100" y="112" class="g-label">RİSK SKORU</text>
+          </svg>
+          <div id="gDecision" class="decision">—</div>
+          <div id="gMeta" class="g-meta">İşlem bekleniyor</div>
+        </div>
+      </article>
+
+      <article class="panel reasons-panel">
+        <div class="panel-head"><h2>Neden? · Sinyal Dökümü</h2><span class="tag">ağırlıklı katkı</span></div>
+        <div id="reasons" class="reasons">
+          <div class="reasons-empty">Bir senaryo seçip “İşlem Gönder”e basın. Tetiklenen fraud sinyalleri ve puan katkıları burada görünür.</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Canlı akış -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Canlı İşlem Akışı</h2>
+        <span id="counts" class="tag">—</span>
+      </div>
+      <div class="table-wrap">
+        <table class="feed">
+          <thead>
+            <tr>
+              <th>Saat</th><th>Kart</th><th class="num">Tutar</th><th>İşyeri</th>
+              <th>Kategori</th><th>Kanal</th><th>Şehir</th><th class="num">Skor</th><th>Karar</th>
+            </tr>
+          </thead>
+          <tbody id="feed"><tr id="empty"><td colspan="9" class="empty">Henüz işlem yok.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot-bar">
+    Redis Streams · consumer group · durum bilgili skorlama · velocity · imkânsız seyahat · tutar anomalisi · MCC · CNP · kara liste — yalnızca test PAN'ları
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
